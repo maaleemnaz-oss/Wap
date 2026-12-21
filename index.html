@@ -1,0 +1,1516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Raabta</title>
+  <meta name="theme-color" content="#101410">
+  <meta name="description" content="Private 1-on-1 audio and video calls. Peer to peer, no paid calling SDK.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #101410;
+      --surface: #1b221d;
+      --line: #2d3831;
+      --fg: #f4f0e6;
+      --muted: #a3ab9f;
+      --faint: #71786d;
+      --copper: #e39a4a;
+      --ink: #2a1c0c;
+      --hangup: #c4483c;
+      --display: "Fraunces", Georgia, serif;
+      --sans: "Outfit", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg); color: var(--fg); }
+    body {
+      min-height: 100dvh;
+      font-family: var(--sans);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, textarea { font-family: inherit; touch-action: manipulation; }
+    button { cursor: pointer; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    #app { width: min(100%, 28rem); margin: 0 auto; min-height: 100dvh; padding: 1.5rem 1.25rem 2rem; }
+    .brand { font-family: var(--display); font-size: 1.6rem; margin: 0; }
+    .top { display: flex; align-items: center; justify-content: space-between; }
+    .icon-btn, .square {
+      width: 2.75rem; height: 2.75rem; border-radius: 999px;
+      border: 1px solid var(--line); background: transparent; color: var(--fg);
+      display: grid; place-items: center;
+    }
+    .square { width: 4rem; height: 4rem; border-radius: 1.5rem; }
+    h1 { font-family: var(--display); font-weight: 560; font-size: 2.6rem; line-height: 1.15; margin: 2.5rem 0 0; }
+    .lede { color: var(--muted); max-width: 20rem; }
+    .segment, .reach { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .segment { margin-top: 2rem; background: var(--surface); padding: 0.25rem; border-radius: 999px; }
+    .segment button, .primary, .ghost, .reach button {
+      border: 0; min-height: 3rem; border-radius: 999px; font-size: 0.95rem;
+    }
+    .segment button { background: transparent; color: var(--muted); }
+    .segment button[aria-pressed="true"] { background: var(--copper); color: var(--ink); }
+    label { display: block; margin-top: 2rem; color: var(--muted); font-size: 0.92rem; }
+    .room-row { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+    #room {
+      flex: 1; min-width: 0; height: 4rem; border-radius: 1.5rem; border: 1px solid var(--line);
+      background: var(--surface); color: var(--fg); padding: 0 1rem;
+      font-family: var(--display); font-size: 1.75rem; letter-spacing: 0.28em; text-transform: uppercase;
+    }
+    #room:focus, textarea:focus { outline: none; border-color: var(--copper); }
+    .primary, .ghost, .file {
+      display: flex; align-items: center; width: 100%; margin-top: 0.75rem; padding: 0 1.25rem;
+      min-height: 3.5rem; text-decoration: none;
+    }
+    .primary { background: var(--copper); color: var(--ink); font-weight: 600; justify-content: center; }
+    .ghost, .file { background: transparent; color: var(--fg); border: 1px solid var(--line); justify-content: flex-start; }
+    .reach { margin-top: 2rem; }
+    .reach button {
+      text-align: left; padding: 0.8rem; border-radius: 1.5rem; border: 1px solid var(--line);
+      background: transparent; color: var(--fg);
+    }
+    .reach button[aria-pressed="true"] { border-color: var(--copper); background: var(--surface); }
+    .reach small, .note, .error { display: block; }
+    .reach small, .note { color: var(--faint); font-size: 0.78rem; margin-top: 0.25rem; }
+    .linkish {
+      margin-top: 1.5rem; background: none; border: 0; color: var(--muted);
+      text-decoration: underline; text-underline-offset: 4px; padding: 0; min-height: 2.75rem;
+    }
+    .error { color: var(--hangup); font-size: 0.9rem; margin-top: 0.5rem; }
+    textarea, pre {
+      width: 100%; margin-top: 0.5rem; border-radius: 1.5rem; border: 1px solid var(--line);
+      background: var(--surface); color: var(--fg); padding: 1rem; font-size: 0.82rem;
+    }
+    textarea { min-height: 10rem; }
+    pre { overflow-x: auto; line-height: 1.45; }
+    .back { background: none; border: 0; color: var(--muted); padding: 0; min-height: 2.75rem; }
+    ol { color: var(--muted); padding-left: 1.2rem; }
+    ol li { margin: 0.6rem 0; }
+    .stage {
+      position: fixed; inset: 0; margin: 0 auto; width: min(100%, 28rem);
+      background: var(--bg); display: flex; flex-direction: column;
+    }
+    #remote { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--bg); }
+    .scrim { position: absolute; inset: 0; background: linear-gradient(to bottom, rgba(16,20,16,0.35), transparent 30%, #101410); }
+    .stage-top, .stage-mid, .dock { position: relative; z-index: 1; }
+    .stage-top { display: flex; justify-content: space-between; align-items: flex-start; padding: 1.5rem 1.25rem 0; }
+    .kicker { margin: 0; color: var(--muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    .code { margin: 0; font-family: var(--display); font-size: 1.6rem; }
+    .copy {
+      min-height: 2.75rem; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(16,20,16,0.7); color: var(--fg); padding: 0 1rem;
+    }
+    .stage-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 1.5rem; }
+    .orb {
+      width: 8.5rem; height: 8.5rem; border-radius: 999px; border: 1px solid rgba(227,154,74,0.75); position: relative;
+    }
+    .orb::after {
+      content: ""; position: absolute; inset: -0.85rem; border-radius: inherit;
+      border: 1px solid rgba(227,154,74,0.4); animation: pulse 2.6s ease-out infinite;
+    }
+    @keyframes pulse { from { transform: scale(0.94); opacity: 0.85; } to { transform: scale(1.28); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .orb::after { animation: none; } }
+    #call-status { font-family: var(--display); font-size: 2.4rem; line-height: 1.15; margin: 1.4rem 0 0; }
+    .stage-mid p { color: var(--muted); max-width: 18rem; }
+    #local {
+      position: absolute; left: 1.25rem; bottom: 8.5rem; width: 7rem; height: 9rem;
+      object-fit: cover; border-radius: 1.5rem; border: 1px solid var(--line); background: #000;
+    }
+    .mirror { transform: scaleX(-1); }
+    .dock { display: flex; justify-content: center; gap: 0.7rem; padding: 0 1rem 2rem; }
+    .round {
+      width: 4rem; height: 4rem; border-radius: 999px; border: 1px solid var(--line);
+      background: rgba(16,20,16,0.78); color: var(--fg); display: grid; place-items: center;
+    }
+    .round[aria-pressed="true"] { background: var(--copper); color: var(--ink); border-color: var(--copper); }
+    .round.end { background: var(--hangup); border-color: var(--hangup); }
+    .round svg, .icon-btn svg, .square svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <main id="app"></main>
+  <script>
+    window.RAABTA_BAKED_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+  </script>
+  <script>
+var Raabta = (() => {
+const STORAGE_KEY = "raabta.firebase";
+const STUN_URL = "stun:stun.l.google.com:19302";
+const FIREBASE_PLACEHOLDER = {
+    apiKey: "YOUR_API_KEY",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT_ID.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID",
+};
+const DATABASE_RULES = `{
+  "rules": {
+    "rooms": {
+      "$roomId": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}`;
+function normalizeDatabaseURL(raw) {
+    const trimmed = raw.trim().replace(/\/+$/, "");
+    if (!trimmed || trimmed.includes("YOUR_PROJECT"))
+        return null;
+    let url;
+    try {
+        url = new URL(trimmed);
+    }
+    catch {
+        return null;
+    }
+    if (url.protocol !== "https:")
+        return null;
+    const host = url.hostname;
+    if (!host.endsWith("firebaseio.com") && !host.endsWith("firebasedatabase.app"))
+        return null;
+    return url.origin;
+}
+function parseFirebaseInput(text) {
+    const trimmed = text.trim();
+    if (!trimmed)
+        return { ok: false, error: "Paste your firebaseConfig or the database URL." };
+    if (/^https?:\/\//i.test(trimmed)) {
+        const databaseURL = normalizeDatabaseURL(trimmed);
+        if (!databaseURL) {
+            return {
+                ok: false,
+                error: "Use the Realtime Database URL, for example https://your-project-default-rtdb.firebaseio.com",
+            };
+        }
+        return {
+            ok: true,
+            config: {
+                apiKey: "",
+                authDomain: "",
+                databaseURL,
+                projectId: "",
+                storageBucket: "",
+                messagingSenderId: "",
+                appId: "",
+            },
+        };
+    }
+    const match = trimmed.match(/\{[\s\S]*\}/);
+    if (!match) {
+        return { ok: false, error: "Paste the firebaseConfig object, including databaseURL." };
+    }
+    let parsed;
+    try {
+        parsed = JSON.parse(match[0].replace(/,(\s*[}\]])/g, "$1"));
+    }
+    catch {
+        return { ok: false, error: "That config is not valid JSON." };
+    }
+    if (!parsed || typeof parsed !== "object") {
+        return { ok: false, error: "That config is not an object." };
+    }
+    const record = parsed;
+    const databaseURL = normalizeDatabaseURL(String(record.databaseURL ?? ""));
+    if (!databaseURL) {
+        return {
+            ok: false,
+            error: "No Realtime Database URL in that config. Create a Realtime Database (not Firestore) and copy the config again.",
+        };
+    }
+    return {
+        ok: true,
+        config: {
+            apiKey: String(record.apiKey ?? ""),
+            authDomain: String(record.authDomain ?? ""),
+            databaseURL,
+            projectId: String(record.projectId ?? ""),
+            storageBucket: String(record.storageBucket ?? ""),
+            messagingSenderId: String(record.messagingSenderId ?? ""),
+            appId: String(record.appId ?? ""),
+        },
+    };
+}
+function loadStoredConfig() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw)
+            return null;
+        const parsed = parseFirebaseInput(raw);
+        return parsed.ok ? parsed.config : null;
+    }
+    catch {
+        return null;
+    }
+}
+function saveStoredConfig(config) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+}
+function clearStoredConfig() {
+    localStorage.removeItem(STORAGE_KEY);
+}
+const ROOM_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function randomRoom(length = 6) {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    let out = "";
+    for (let index = 0; index < length; index += 1) {
+        out += ROOM_ALPHABET[bytes[index] % ROOM_ALPHABET.length];
+    }
+    return out;
+}
+function sanitizeRoom(value) {
+    return value
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, "")
+        .slice(0, 10);
+}
+function randomId() {
+    if (typeof crypto.randomUUID === "function")
+        return crypto.randomUUID();
+    return `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+function icePathLabel(path) {
+    if (path === "host")
+        return "Direct on this network";
+    if (path === "srflx" || path === "prflx")
+        return "Direct through STUN";
+    if (path === "relay")
+        return "Relayed";
+    return null;
+}
+function firebaseFailure(status, text) {
+    if (status === 401 || status === 403) {
+        return new Error("Firebase blocked the room. In Realtime Database rules, allow read and write on /rooms.");
+    }
+    const clean = text.replace(/\s+/g, " ").trim();
+    return new Error(clean ? `Firebase error: ${clean.slice(0, 160)}` : `Firebase error ${status}`);
+}
+async function firebaseSend(url, method, body) {
+    const response = await fetch(url, {
+        method,
+        cache: "no-store",
+        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    if (!response.ok) {
+        throw firebaseFailure(response.status, await response.text());
+    }
+}
+function consumeSse(buffer) {
+    const parts = buffer.split(/\n\n/);
+    const rest = parts.pop() ?? "";
+    const events = [];
+    for (const part of parts) {
+        if (!part.trim())
+            continue;
+        let event = "message";
+        const dataLines = [];
+        for (const line of part.split("\n")) {
+            if (line.startsWith(":"))
+                continue;
+            if (line.startsWith("event:"))
+                event = line.slice(6).trim();
+            else if (line.startsWith("data:"))
+                dataLines.push(line.slice(5).replace(/^ /, ""));
+        }
+        if (dataLines.length)
+            events.push({ event, data: dataLines.join("\n") });
+    }
+    return { events, rest };
+}
+function listenSse(url, signal, onEvent, onError) {
+    const run = async () => {
+        let attempt = 0;
+        while (!signal.aborted) {
+            try {
+                const response = await fetch(url, {
+                    headers: { Accept: "text/event-stream" },
+                    cache: "no-store",
+                    signal,
+                });
+                if (!response.ok || !response.body) {
+                    let text = "";
+                    try {
+                        text = await response.text();
+                    }
+                    catch {
+                        text = "";
+                    }
+                    const error = firebaseFailure(response.status, text);
+                    if (response.status === 401 || response.status === 403 || response.status === 404) {
+                        onError(error);
+                        return;
+                    }
+                    throw error;
+                }
+                attempt = 0;
+                const reader = response.body.getReader();
+                const decoder = new TextDecoder();
+                let buffer = "";
+                while (!signal.aborted) {
+                    const chunk = await reader.read();
+                    if (chunk.done)
+                        break;
+                    buffer += decoder.decode(chunk.value, { stream: true });
+                    const parsed = consumeSse(buffer);
+                    buffer = parsed.rest;
+                    for (const item of parsed.events) {
+                        if (item.event === "keep-alive")
+                            continue;
+                        if (item.event === "cancel" || item.event === "auth_revoked") {
+                            throw new Error("Firebase closed the room listener.");
+                        }
+                        try {
+                            onEvent(item.event, JSON.parse(item.data));
+                        }
+                        catch {
+                            continue;
+                        }
+                    }
+                }
+            }
+            catch (error) {
+                if (signal.aborted || (error instanceof DOMException && error.name === "AbortError"))
+                    return;
+                attempt += 1;
+                if (attempt >= 4) {
+                    onError(error instanceof Error ? error : new Error("Lost the Firebase connection."));
+                    return;
+                }
+                await new Promise((resolve) => setTimeout(resolve, 400 * attempt));
+            }
+        }
+    };
+    void run();
+}
+function asFirebaseNode(payload) {
+    if (!payload || typeof payload !== "object")
+        return null;
+    const path = payload.path;
+    if (typeof path !== "string")
+        return null;
+    return { path, data: payload.data };
+}
+function isSignalBody(value) {
+    return Boolean(value) && typeof value === "object" && typeof value.from === "string";
+}
+class FirebaseBus {
+    databaseURL;
+    room;
+    selfId;
+    role;
+    handlers;
+    epoch = null;
+    known = new Set();
+    outbound = [];
+    abort = new AbortController();
+    signalAbort = null;
+    watchToken = 0;
+    closed = false;
+    active = null;
+    activePoll = 0;
+    signalPoll = 0;
+    constructor(databaseURL, room, selfId, role, handlers) {
+        this.databaseURL = databaseURL;
+        this.room = room;
+        this.selfId = selfId;
+        this.role = role;
+        this.handlers = handlers;
+    }
+    async open() {
+        if (this.role === "creator") {
+            this.epoch = randomId().replace(/-/g, "").slice(0, 16);
+            await firebaseSend(`${this.databaseURL}/rooms/${this.room}.json`, "DELETE");
+            await firebaseSend(`${this.databaseURL}/rooms/${this.room}/active.json`, "PUT", {
+                epoch: this.epoch,
+                host: this.selfId,
+                live: true,
+                at: Date.now(),
+            });
+            this.watchSignals(this.epoch);
+            return;
+        }
+        this.activePoll = window.setInterval(() => void this.pollActive(), 1000);
+        void this.pollActive();
+        listenSse(`${this.databaseURL}/rooms/${this.room}/active.json`, this.abort.signal, (_event, payload) => {
+            const node = asFirebaseNode(payload);
+            if (!node)
+                return;
+            this.applyActive(node);
+        }, (error) => {
+            if (!this.closed)
+                this.handlers.onError(error);
+        });
+    }
+    applyActive(node) {
+        if (node.path === "/") {
+            this.active =
+                node.data && typeof node.data === "object"
+                    ? node.data
+                    : null;
+        }
+        else if (node.path === "/epoch") {
+            this.active = { ...(this.active ?? {}), epoch: typeof node.data === "string" ? node.data : "" };
+        }
+        else if (node.path === "/host") {
+            this.active = { ...(this.active ?? {}), host: typeof node.data === "string" ? node.data : "" };
+        }
+        else {
+            return;
+        }
+        const epoch = this.active?.epoch || "";
+        const host = this.active?.host || "";
+        if (!epoch || !host || host === this.selfId) {
+            if (this.epoch) {
+                this.epoch = null;
+                this.outbound = [];
+                this.known.clear();
+                this.signalAbort?.abort();
+                this.handlers.onReset();
+            }
+            return;
+        }
+        if (epoch === this.epoch)
+            return;
+        this.outbound = [];
+        this.known.clear();
+        const first = this.epoch === null;
+        this.epoch = epoch;
+        this.watchSignals(epoch);
+        if (!first)
+            this.handlers.onReset();
+        void this.flushOutbound();
+    }
+    async pollActive() {
+        if (this.closed || this.role !== "joiner")
+            return;
+        try {
+            const response = await fetch(`${this.databaseURL}/rooms/${this.room}/active.json`, { cache: "no-store" });
+            if (!response.ok) {
+                if (response.status === 401 || response.status === 403) {
+                    this.handlers.onError(firebaseFailure(response.status, await response.text()));
+                }
+                return;
+            }
+            this.applyActive({ path: "/", data: (await response.json()) });
+        }
+        catch {
+            /* the stream is the other path */
+        }
+    }
+    watchSignals(epoch) {
+        this.signalAbort?.abort();
+        const controller = new AbortController();
+        this.signalAbort = controller;
+        const token = ++this.watchToken;
+        listenSse(`${this.databaseURL}/rooms/${this.room}/calls/${epoch}/signals.json`, controller.signal, (_event, payload) => {
+            if (this.closed || token !== this.watchToken || this.epoch !== epoch)
+                return;
+            const node = asFirebaseNode(payload);
+            if (node)
+                this.applySignals(node);
+        }, (error) => {
+            if (!this.closed && !controller.signal.aborted)
+                this.handlers.onError(error);
+        });
+        window.clearInterval(this.signalPoll);
+        this.signalPoll = window.setInterval(() => void this.pollSignals(epoch), 1000);
+    }
+    async pollSignals(epoch) {
+        if (this.closed || this.epoch !== epoch)
+            return;
+        try {
+            const response = await fetch(`${this.databaseURL}/rooms/${this.room}/calls/${epoch}/signals.json`, { cache: "no-store" });
+            if (!response.ok)
+                return;
+            const data = (await response.json());
+            if (data && typeof data === "object")
+                this.applySignals({ path: "/", data });
+        }
+        catch {
+            /* ignore transient poll errors */
+        }
+    }
+    applySignals(node) {
+        if (node.path === "/") {
+            if (!node.data || typeof node.data !== "object")
+                return;
+            const entries = Object.entries(node.data).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+            for (const [key, value] of entries)
+                this.emitSignal(key, value);
+            return;
+        }
+        const key = node.path.slice(1);
+        if (!key || key.includes("/"))
+            return;
+        this.emitSignal(key, node.data);
+    }
+    emitSignal(key, value) {
+        if (this.known.has(key) || !isSignalBody(value))
+            return;
+        this.known.add(key);
+        this.handlers.onSignal(key, value);
+    }
+    async publish(body) {
+        if (!this.epoch) {
+            this.outbound.push(body);
+            return;
+        }
+        await this.write(body);
+    }
+    async flushOutbound() {
+        const queued = this.outbound;
+        this.outbound = [];
+        for (const body of queued) {
+            try {
+                await this.write(body);
+            }
+            catch (error) {
+                if (!this.closed) {
+                    this.handlers.onError(error instanceof Error ? error : new Error("Could not send the signal."));
+                }
+            }
+        }
+    }
+    async write(body) {
+        if (!this.epoch)
+            return;
+        await firebaseSend(`${this.databaseURL}/rooms/${this.room}/calls/${this.epoch}/signals.json`, "POST", body);
+    }
+    async dropRoom() {
+        try {
+            await firebaseSend(`${this.databaseURL}/rooms/${this.room}.json`, "DELETE");
+        }
+        catch {
+            /* The other phone may already have removed it. */
+        }
+    }
+    close() {
+        this.closed = true;
+        window.clearInterval(this.activePoll);
+        window.clearInterval(this.signalPoll);
+        this.abort.abort();
+        this.signalAbort?.abort();
+    }
+}
+class LocalBus {
+    room;
+    selfId;
+    role;
+    handlers;
+    epoch = null;
+    known = new Set();
+    timer = 0;
+    channel = null;
+    closed = false;
+    constructor(room, selfId, role, handlers) {
+        this.room = room;
+        this.selfId = selfId;
+        this.role = role;
+        this.handlers = handlers;
+    }
+    storageKey() {
+        return `raabta.room.${this.room}`;
+    }
+    async open() {
+        try {
+            this.channel = new BroadcastChannel(`raabta-${this.room}`);
+            this.channel.onmessage = () => this.pull();
+        }
+        catch {
+            this.channel = null;
+        }
+        window.addEventListener("storage", this.onStorage);
+        if (this.role === "creator") {
+            this.epoch = randomId().replace(/-/g, "").slice(0, 16);
+            const record = { epoch: this.epoch, host: this.selfId, live: true, signals: [] };
+            localStorage.setItem(this.storageKey(), JSON.stringify(record));
+            this.channel?.postMessage({ type: "room" });
+        }
+        this.pull();
+        this.timer = window.setInterval(() => this.pull(), 400);
+    }
+    onStorage = (event) => {
+        if (event.key === this.storageKey())
+            this.pull();
+    };
+    read() {
+        try {
+            const raw = localStorage.getItem(this.storageKey());
+            if (!raw)
+                return null;
+            const parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed.epoch !== "string" || !Array.isArray(parsed.signals))
+                return null;
+            return parsed;
+        }
+        catch {
+            return null;
+        }
+    }
+    pull() {
+        if (this.closed)
+            return;
+        const record = this.read();
+        if (!record || !record.live) {
+            if (this.role === "joiner" && this.epoch) {
+                this.epoch = null;
+                this.known.clear();
+                this.handlers.onReset();
+            }
+            return;
+        }
+        if (this.role === "joiner" && record.host === this.selfId)
+            return;
+        if (this.role === "creator" && record.host !== this.selfId)
+            return;
+        if (this.epoch && record.epoch !== this.epoch) {
+            this.known.clear();
+            this.epoch = record.epoch;
+            this.handlers.onReset();
+        }
+        else if (!this.epoch) {
+            this.epoch = record.epoch;
+        }
+        if (record.epoch !== this.epoch)
+            return;
+        for (const signal of record.signals) {
+            if (!signal?.key || this.known.has(signal.key))
+                continue;
+            this.known.add(signal.key);
+            this.handlers.onSignal(signal.key, signal);
+        }
+    }
+    async publish(body) {
+        const record = this.read();
+        if (!record || !this.epoch || record.epoch !== this.epoch) {
+            throw new Error("The room is not ready yet.");
+        }
+        const key = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
+        this.known.add(key);
+        record.signals.push({ key, ...body });
+        if (record.signals.length > 400)
+            record.signals.splice(0, record.signals.length - 400);
+        localStorage.setItem(this.storageKey(), JSON.stringify(record));
+        this.channel?.postMessage({ type: "signal" });
+    }
+    async dropRoom() {
+        localStorage.removeItem(this.storageKey());
+        this.channel?.postMessage({ type: "room" });
+    }
+    close() {
+        this.closed = true;
+        window.clearInterval(this.timer);
+        window.removeEventListener("storage", this.onStorage);
+        this.channel?.close();
+    }
+}
+function mediaError(error, mode) {
+    const name = error instanceof DOMException ? error.name : "";
+    if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+        return new Error(mode === "video"
+            ? "Allow the microphone and camera to start the call."
+            : "Allow the microphone to start the call.");
+    }
+    if (name === "NotFoundError" || name === "OverconstrainedError") {
+        return new Error(mode === "video" ? "No camera or microphone was found." : "No microphone was found.");
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+        return new Error("This browser cannot open the microphone. Use Chrome.");
+    }
+    return new Error(error instanceof Error ? error.message : "Could not open the microphone.");
+}
+async function openCamera(facing) {
+    const ideal = {
+        audio: false,
+        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+    };
+    try {
+        return await navigator.mediaDevices.getUserMedia({
+            audio: false,
+            video: { facingMode: { exact: facing }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        });
+    }
+    catch {
+        return navigator.mediaDevices.getUserMedia(ideal);
+    }
+}
+async function openCallMedia(mode) {
+    if (!navigator.mediaDevices?.getUserMedia) {
+        throw new Error("This browser cannot open the microphone. Use Chrome.");
+    }
+    try {
+        return await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: mode === "video"
+                ? { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }
+                : false,
+        });
+    }
+    catch (error) {
+        throw mediaError(error, mode);
+    }
+}
+function chosenIcePath(stats) {
+    let localId = "";
+    stats.forEach((report) => {
+        if (report.type !== "candidate-pair")
+            return;
+        const pair = report;
+        const selected = Boolean(pair.selected);
+        if (pair.state === "succeeded" && (pair.nominated || selected) && pair.localCandidateId) {
+            localId = pair.localCandidateId;
+        }
+    });
+    if (!localId)
+        return null;
+    const local = stats.get(localId);
+    const kind = local?.candidateType;
+    if (kind === "host" || kind === "srflx" || kind === "prflx" || kind === "relay")
+        return kind;
+    return null;
+}
+function createCall(options) {
+    const roomId = sanitizeRoom(options.roomId);
+    const polite = options.role === "joiner";
+    let phase = "media";
+    let detail = "Preparing the call";
+    let micOn = true;
+    let camOn = options.mode === "video";
+    let facing = "user";
+    let mode = options.mode;
+    let localStream = null;
+    let remoteStream = new MediaStream();
+    let icePath = null;
+    let error = null;
+    let pc = null;
+    let bus = null;
+    let makingOffer = false;
+    let ignoreOffer = false;
+    let pendingAnswer = false;
+    let suppressNegotiation = polite;
+    let pendingCandidates = [];
+    let earlySignals = [];
+    let videoSender = null;
+    let statsTimer = 0;
+    let wakeLock = null;
+    let closed = false;
+    let cancelled = false;
+    function snapshot() {
+        return {
+            phase,
+            detail,
+            micOn,
+            camOn,
+            facing,
+            mode,
+            localStream,
+            remoteStream,
+            icePath,
+            error,
+        };
+    }
+    function emit() {
+        if (closed)
+            return;
+        options.onChange(snapshot());
+    }
+    function stopStream(stream) {
+        stream?.getTracks().forEach((track) => track.stop());
+    }
+    function fail(message, summary = "The call stopped") {
+        if (closed)
+            return;
+        window.clearInterval(statsTimer);
+        try {
+            void wakeLock?.release();
+        }
+        catch {
+            /* ignore */
+        }
+        pc?.close();
+        pc = null;
+        stopStream(localStream);
+        localStream = null;
+        bus?.close();
+        phase = "error";
+        detail = summary;
+        error = message;
+        emit();
+        closed = true;
+    }
+    async function publishDescription() {
+        if (!pc?.localDescription || !bus)
+            return;
+        await bus.publish({ from: options.selfId, description: pc.localDescription.toJSON() });
+    }
+    function wirePc(next) {
+        next.onnegotiationneeded = () => {
+            if (closed || suppressNegotiation || next.signalingState === "closed")
+                return;
+            void (async () => {
+                try {
+                    makingOffer = true;
+                    await next.setLocalDescription();
+                    await publishDescription();
+                    if (phase !== "live" && phase !== "error") {
+                        phase = "connecting";
+                        detail = options.role === "creator" ? "Waiting for the other phone" : "Joining the room";
+                        emit();
+                    }
+                }
+                catch (cause) {
+                    fail(cause instanceof Error ? cause.message : "The handshake failed.", "Could not start the handshake");
+                }
+                finally {
+                    makingOffer = false;
+                }
+            })();
+        };
+        next.onicecandidate = (event) => {
+            if (!event.candidate || !bus || closed)
+                return;
+            void bus.publish({ from: options.selfId, candidate: event.candidate.toJSON() }).catch(() => { });
+        };
+        next.ontrack = (event) => {
+            if (!remoteStream.getTracks().includes(event.track))
+                remoteStream.addTrack(event.track);
+            phase = "live";
+            detail = "Connected";
+            emit();
+        };
+        next.onconnectionstatechange = () => {
+            if (closed)
+                return;
+            const state = next.connectionState;
+            if (state === "connected") {
+                phase = "live";
+                detail = "Connected";
+                emit();
+            }
+            else if (state === "disconnected") {
+                detail = "Reconnecting";
+                emit();
+            }
+            else if (state === "failed") {
+                fail("This network is blocking a direct call. There is no relay server. Try the other phone's Wi-Fi, or move one phone between Wi-Fi and mobile data.", "The phones could not reach each other");
+            }
+        };
+    }
+    async function flushCandidates() {
+        if (!pc?.remoteDescription)
+            return;
+        const queued = pendingCandidates;
+        pendingCandidates = [];
+        for (const candidate of queued) {
+            try {
+                await pc.addIceCandidate(candidate);
+            }
+            catch (cause) {
+                if (!ignoreOffer)
+                    throw cause;
+            }
+        }
+    }
+    async function onDescription(description) {
+        if (!pc)
+            return;
+        const ready = !makingOffer && (pc.signalingState === "stable" || pendingAnswer);
+        const collision = description.type === "offer" && !ready;
+        ignoreOffer = !polite && collision;
+        if (ignoreOffer)
+            return;
+        pendingAnswer = description.type === "answer";
+        await pc.setRemoteDescription(description);
+        pendingAnswer = false;
+        if (description.type === "offer") {
+            await pc.setLocalDescription();
+            suppressNegotiation = false;
+            await publishDescription();
+        }
+        await flushCandidates();
+        if (phase === "signaling" || phase === "media") {
+            phase = "connecting";
+            detail = "Connecting";
+            emit();
+        }
+    }
+    async function onSignal(key, body) {
+        if (closed || body.from === options.selfId)
+            return;
+        if (!pc) {
+            earlySignals.push({ key, body });
+            return;
+        }
+        try {
+            if (body.hangup) {
+                const current = bus;
+                shutdown("The other phone ended the call");
+                window.setTimeout(() => void current?.dropRoom(), 700);
+                return;
+            }
+            if (body.description)
+                await onDescription(body.description);
+            else if (body.candidate) {
+                if (!pc.remoteDescription)
+                    pendingCandidates.push(body.candidate);
+                else {
+                    try {
+                        await pc.addIceCandidate(body.candidate);
+                    }
+                    catch (cause) {
+                        if (!ignoreOffer)
+                            throw cause;
+                    }
+                }
+            }
+        }
+        catch (cause) {
+            if (!ignoreOffer && !closed) {
+                fail(cause instanceof Error ? cause.message : "Signal error", "The call hit a signal error");
+            }
+        }
+    }
+    function buildPc() {
+        const next = new RTCPeerConnection({ iceServers: [{ urls: STUN_URL }] });
+        pc = next;
+        remoteStream = new MediaStream();
+        pendingCandidates = [];
+        makingOffer = false;
+        ignoreOffer = false;
+        pendingAnswer = false;
+        videoSender = null;
+        wirePc(next);
+        if (!localStream)
+            return;
+        for (const track of localStream.getTracks()) {
+            const sender = next.addTrack(track, localStream);
+            if (track.kind === "video")
+                videoSender = sender;
+        }
+        const queued = earlySignals.splice(0);
+        for (const item of queued)
+            void onSignal(item.key, item.body);
+    }
+    function onReset() {
+        if (closed || cancelled || !localStream)
+            return;
+        pc?.close();
+        pc = null;
+        suppressNegotiation = polite;
+        icePath = null;
+        earlySignals = [];
+        buildPc();
+        detail = options.role === "creator" ? "Waiting for the other phone" : "Looking for the host";
+        phase = "signaling";
+        emit();
+    }
+    async function holdScreen() {
+        try {
+            wakeLock = await navigator.wakeLock.request("screen");
+        }
+        catch {
+            wakeLock = null;
+        }
+    }
+    async function pollStats() {
+        if (!pc || closed)
+            return;
+        try {
+            const next = chosenIcePath(await pc.getStats());
+            if (next && next !== icePath) {
+                icePath = next;
+                emit();
+            }
+        }
+        catch {
+            /* stats are optional */
+        }
+    }
+    function shutdown(nextDetail) {
+        if (closed)
+            return;
+        window.clearInterval(statsTimer);
+        try {
+            void wakeLock?.release();
+        }
+        catch {
+            /* ignore */
+        }
+        pc?.close();
+        pc = null;
+        stopStream(localStream);
+        localStream = null;
+        remoteStream.getTracks().forEach((track) => track.stop());
+        bus?.close();
+        phase = "ended";
+        detail = nextDetail;
+        error = null;
+        emit();
+        closed = true;
+    }
+    async function start() {
+        if (roomId.length < 4) {
+            fail("Use a room code of at least 4 letters or numbers.", "Room code is too short");
+            return;
+        }
+        try {
+            phase = "media";
+            detail = mode === "video" ? "Asking for the camera and microphone" : "Asking for the microphone";
+            error = null;
+            emit();
+            localStream = await openCallMedia(mode);
+            if (cancelled) {
+                stopStream(localStream);
+                localStream = null;
+                return;
+            }
+            camOn = localStream.getVideoTracks().some((track) => track.enabled);
+            const handlers = {
+                onSignal: (key, body) => {
+                    void onSignal(key, body);
+                },
+                onReset,
+                onError: (cause) => fail(cause.message, "Signaling failed"),
+            };
+            if (options.transport === "firebase") {
+                const databaseURL = normalizeDatabaseURL(options.databaseURL ?? "");
+                if (!databaseURL) {
+                    throw new Error("Add your Firebase Realtime Database URL before calling over the internet.");
+                }
+                bus = new FirebaseBus(databaseURL, roomId, options.selfId, options.role, handlers);
+            }
+            else {
+                bus = new LocalBus(roomId, options.selfId, options.role, handlers);
+            }
+            await bus.open();
+            if (cancelled || closed)
+                return;
+            phase = "signaling";
+            detail = options.role === "creator" ? "Waiting for the other phone" : "Looking for the host";
+            emit();
+            buildPc();
+            void holdScreen();
+            statsTimer = window.setInterval(() => void pollStats(), 2000);
+        }
+        catch (cause) {
+            fail(cause instanceof Error ? cause.message : "Could not start the call.", "Could not start");
+        }
+    }
+    function setMic(on) {
+        if (closed)
+            return;
+        micOn = on;
+        localStream?.getAudioTracks().forEach((track) => {
+            track.enabled = on;
+        });
+        emit();
+    }
+    async function setCam(on) {
+        if (closed)
+            return;
+        if (!on) {
+            localStream?.getVideoTracks().forEach((track) => {
+                track.enabled = false;
+            });
+            camOn = false;
+            emit();
+            return;
+        }
+        const existing = localStream?.getVideoTracks().find((track) => track.readyState === "live");
+        if (existing) {
+            existing.enabled = true;
+            camOn = true;
+            mode = "video";
+            emit();
+            return;
+        }
+        const camera = await openCamera(facing);
+        const track = camera.getVideoTracks()[0];
+        if (!track)
+            throw new Error("No camera is available.");
+        if (!localStream)
+            localStream = new MediaStream();
+        localStream.addTrack(track);
+        if (pc) {
+            suppressNegotiation = false;
+            videoSender = pc.addTrack(track, localStream);
+        }
+        camOn = true;
+        mode = "video";
+        emit();
+    }
+    async function switchCamera() {
+        if (closed)
+            return;
+        const nextFacing = facing === "user" ? "environment" : "user";
+        const camera = await openCamera(nextFacing);
+        const track = camera.getVideoTracks()[0];
+        if (!track)
+            throw new Error("Could not switch cameras.");
+        if (videoSender)
+            await videoSender.replaceTrack(track);
+        else if (pc && localStream) {
+            suppressNegotiation = false;
+            videoSender = pc.addTrack(track, localStream);
+        }
+        const previous = localStream?.getVideoTracks().find((item) => item !== track);
+        if (previous) {
+            localStream?.removeTrack(previous);
+            previous.stop();
+        }
+        if (!localStream)
+            localStream = new MediaStream();
+        if (!localStream.getVideoTracks().includes(track))
+            localStream.addTrack(track);
+        facing = nextFacing;
+        camOn = true;
+        mode = "video";
+        emit();
+    }
+    async function hangup() {
+        if (closed)
+            return;
+        const current = bus;
+        try {
+            await current?.publish({ from: options.selfId, hangup: true });
+        }
+        catch {
+            /* still leave the call */
+        }
+        shutdown("Call ended");
+        window.setTimeout(() => void current?.dropRoom(), 700);
+    }
+    function dispose() {
+        cancelled = true;
+        if (closed)
+            return;
+        window.clearInterval(statsTimer);
+        try {
+            void wakeLock?.release();
+        }
+        catch {
+            /* ignore */
+        }
+        pc?.close();
+        pc = null;
+        stopStream(localStream);
+        localStream = null;
+        bus?.close();
+        closed = true;
+    }
+    return { start, hangup, dispose, setMic, setCam, switchCamera, snapshot };
+}
+
+  return {
+    createCall,
+    parseFirebaseInput,
+    loadStoredConfig,
+    saveStoredConfig,
+    clearStoredConfig,
+    randomRoom,
+    sanitizeRoom,
+    randomId,
+    icePathLabel,
+    DATABASE_RULES,
+    FIREBASE_PLACEHOLDER,
+    normalizeDatabaseURL,
+  };
+})();
+  </script>
+  <script>
+    const svg = {
+      gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/></svg>',
+      refresh: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.2-5.5"/><path d="M20 4v6h-6"/></svg>',
+      phone: '<svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></svg>',
+      wifi: '<svg viewBox="0 0 24 24"><path d="M5 12.5a9 9 0 0 1 14 0"/><path d="M8 15.5a5 5 0 0 1 8 0"/><path d="M12 19h.01"/></svg>',
+      mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/></svg>',
+      micOff: '<svg viewBox="0 0 24 24"><path d="M9 9v2a3 3 0 0 0 5 2M15 10V6a3 3 0 0 0-5.2-2"/><path d="M6 11a6 6 0 0 0 9.5 4.8M4 4l16 16"/></svg>',
+      video: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="M15 10l6-3v10l-6-3z"/></svg>',
+      videoOff: '<svg viewBox="0 0 24 24"><path d="M3 7h8a2 2 0 0 1 2 2v6M15 10l6-3v10l-4-2"/><path d="M4 4l16 16"/></svg>',
+      flip: '<svg viewBox="0 0 24 24"><path d="M8 7H4v4"/><path d="M4 11a8 8 0 0 1 13.5-4.5L20 8"/><path d="M16 17h4v-4"/><path d="M20 13a8 8 0 0 1-13.5 4.5L4 16"/></svg>',
+      end: '<svg viewBox="0 0 24 24"><path d="M4 9c4-3 12-3 16 0l-2.2 2.2a2 2 0 0 1-2.2.4l-2-1a2 2 0 0 0-1.8 0l-2 1a2 2 0 0 1-2.2-.4z"/><path d="M8 15l-2 3M16 15l2 3"/></svg>'
+    };
+
+    const app = document.getElementById("app");
+    const state = {
+      panel: "home",
+      mode: "video",
+      transport: "local",
+      room: "------",
+      config: null,
+      draft: "",
+      setupError: "",
+      setupHint: "",
+      formError: "",
+      copied: "",
+      selfId: "",
+      snap: null,
+      busy: false,
+      call: null
+    };
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;"
+      })[char]);
+    }
+
+    function boot() {
+      state.selfId = Raabta.randomId();
+      state.room = Raabta.randomRoom();
+      const stored = Raabta.loadStoredConfig();
+      const baked = Raabta.parseFirebaseInput(JSON.stringify(window.RAABTA_BAKED_CONFIG || {}));
+      state.config = stored || (baked.ok ? baked.config : null);
+      state.transport = state.config ? "firebase" : "local";
+      state.draft = state.config ? JSON.stringify(state.config, null, 2) : "";
+      render();
+    }
+
+    function render() {
+      if (state.panel === "setup") app.innerHTML = setupHtml();
+      else if (state.panel === "kit") app.innerHTML = kitHtml();
+      else if (state.panel === "call" && state.snap) app.innerHTML = callHtml();
+      else app.innerHTML = homeHtml();
+      attachMedia();
+    }
+
+    function homeHtml() {
+      const reachable = state.transport === "firebase" && state.config && state.config.databaseURL;
+      return `
+        <header class="top">
+          <p class="brand">Raabta</p>
+          <button class="icon-btn" type="button" data-action="setup" aria-label="Firebase settings">${svg.gear}</button>
+        </header>
+        <h1>Two phones.<br>One room.</h1>
+        <p class="lede">A private audio or video line. The media goes phone to phone. No Agora, no ZEGOCLOUD.</p>
+        <div class="segment">
+          <button type="button" data-action="mode-video" aria-pressed="${state.mode === "video"}">Video</button>
+          <button type="button" data-action="mode-audio" aria-pressed="${state.mode === "audio"}">Voice</button>
+        </div>
+        <label for="room">Room code</label>
+        <div class="room-row">
+          <input id="room" data-testid="room-input" maxlength="10" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${escapeHtml(state.room)}">
+          <button class="square" type="button" data-action="new-room" aria-label="New room code">${svg.refresh}</button>
+        </div>
+        ${state.formError ? `<p class="error" role="alert">${escapeHtml(state.formError)}</p>` : ""}
+        <button class="primary" type="button" data-testid="start-call" data-action="start" ${state.room.length < 4 || state.busy ? "disabled" : ""}>Start call</button>
+        <button class="ghost" type="button" data-testid="join-call" data-action="join" ${state.room.length < 4 || state.busy ? "disabled" : ""}>Join this code</button>
+        <div class="reach">
+          <button type="button" data-testid="transport-local" data-action="local" aria-pressed="${state.transport === "local"}">
+            ${svg.phone}<span>This browser</span><small>Two tabs, for a test</small>
+          </button>
+          <button type="button" data-testid="transport-firebase" data-action="firebase" aria-pressed="${state.transport === "firebase"}">
+            ${svg.wifi}<span>Internet</span><small>${reachable ? "Firebase is saved" : "Needs Firebase"}</small>
+          </button>
+        </div>
+        <button class="linkish" type="button" data-action="kit">Install on two Android phones</button>`;
+    }
+
+    function setupHtml() {
+      return `
+        <button class="back" type="button" data-action="home">Back</button>
+        <h1>Your database</h1>
+        <p class="lede">Create a free Firebase project, add a Realtime Database (not Firestore), paste these rules, then paste the web config. Room codes are the password, so don't post them.</p>
+        ${state.setupHint ? `<p class="note" style="color:var(--copper);margin-top:0.8rem">${escapeHtml(state.setupHint)}</p>` : ""}
+        <label for="rules">Realtime Database rules</label>
+        <pre id="rules">${escapeHtml(Raabta.DATABASE_RULES)}</pre>
+        <button class="back" type="button" data-action="copy-rules">Copy rules</button>
+        <label for="config">firebaseConfig or databaseURL</label>
+        <textarea id="config" spellcheck="false" placeholder='{ "databaseURL": "https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com" }'>${escapeHtml(state.draft)}</textarea>
+        ${state.setupError ? `<p class="error" role="alert">${escapeHtml(state.setupError)}</p>` : ""}
+        <button class="primary" type="button" data-action="save">Save Firebase</button>
+        ${state.config ? `<button class="back" type="button" data-action="forget">Remove saved database</button>` : ""}`;
+    }
+
+    function kitHtml() {
+      return `
+        <button class="back" type="button" data-action="home">Back</button>
+        <h1>Two phones</h1>
+        <ol>
+          <li>Save the same Firebase database on both phones, or paste it into RAABTA_BAKED_CONFIG at the top of this file before you build the APK.</li>
+          <li>One phone taps Start call. The other types that room code and taps Join.</li>
+          <li>Use headphones if the phones are in the same room.</li>
+        </ol>
+        <p class="lede">Calls use only stun:stun.l.google.com:19302. If the phones cannot reach each other, switch one of them between Wi-Fi and mobile data.</p>`;
+    }
+
+    function callHtml() {
+      const snap = state.snap;
+      const ended = snap.phase === "ended" || snap.phase === "error";
+      const path = Raabta.icePathLabel(snap.icePath);
+      const showLocal = snap.localStream && snap.camOn && snap.mode === "video";
+      return `
+        <section class="stage">
+          <video id="remote" autoplay playsinline class="${snap.phase === "live" ? "" : "hidden"}"></video>
+          <div class="scrim"></div>
+          <div class="stage-top">
+            <div>
+              <p class="kicker">Room</p>
+              <p class="code">${escapeHtml(state.room)}</p>
+            </div>
+            <button class="copy" type="button" data-action="copy-room">${state.copied === "room" ? "Copied" : "Copy"}</button>
+          </div>
+          <div class="stage-mid">
+            ${snap.phase === "live" ? "" : '<div class="orb"></div>'}
+            <p id="call-status" data-testid="call-status" aria-live="polite">${escapeHtml(snap.detail)}</p>
+            ${snap.error ? `<p>${escapeHtml(snap.error)}</p>` : ""}
+            ${path && snap.phase === "live" ? `<p>${escapeHtml(path)}</p>` : ""}
+            ${state.transport === "local" && snap.phase === "live" ? "<p>Use headphones if both sides are on this device.</p>" : ""}
+            ${showLocal ? `<video id="local" autoplay playsinline muted class="${snap.facing === "user" ? "mirror" : ""}"></video>` : ""}
+          </div>
+          ${ended
+            ? `<div class="dock"><button class="primary" type="button" data-action="leave">Back home</button></div>`
+            : `<div class="dock">
+                <button class="round" type="button" data-action="mic" aria-label="${snap.micOn ? "Mute microphone" : "Unmute microphone"}" aria-pressed="${!snap.micOn}">${snap.micOn ? svg.mic : svg.micOff}</button>
+                <button class="round" type="button" data-action="cam" aria-label="${snap.camOn ? "Turn camera off" : "Turn camera on"}" aria-pressed="${!snap.camOn}">${snap.camOn ? svg.video : svg.videoOff}</button>
+                <button class="round" type="button" data-action="flip" aria-label="Switch camera">${svg.flip}</button>
+                <button class="round end" type="button" data-testid="end-call" data-action="end" aria-label="End call">${svg.end}</button>
+              </div>`}
+        </section>`;
+    }
+
+    function attachMedia() {
+      const snap = state.snap;
+      const remote = document.getElementById("remote");
+      if (remote && snap && remote.srcObject !== snap.remoteStream) {
+        remote.srcObject = snap.remoteStream;
+        if (snap.remoteStream) remote.play().catch(() => {});
+      }
+      const local = document.getElementById("local");
+      if (local && snap && local.srcObject !== snap.localStream) {
+        local.srcObject = snap.localStream;
+        if (snap.localStream) local.play().catch(() => {});
+      }
+    }
+
+    function onSnap(snap) {
+      state.snap = snap;
+      if (state.panel === "call") render();
+    }
+
+    async function begin(role) {
+      const code = Raabta.sanitizeRoom(state.room);
+      state.room = code;
+      if (code.length < 4) {
+        state.formError = "Use at least 4 letters or numbers.";
+        render();
+        return;
+      }
+      if (state.transport === "firebase" && !(state.config && state.config.databaseURL)) {
+        state.setupHint = "Save your Firebase database before calling another phone.";
+        state.panel = "setup";
+        render();
+        return;
+      }
+      state.formError = "";
+      state.busy = true;
+      const call = Raabta.createCall({
+        roomId: code,
+        selfId: state.selfId || Raabta.randomId(),
+        role,
+        mode: state.mode,
+        transport: state.transport,
+        databaseURL: state.config ? state.config.databaseURL : "",
+        onChange: onSnap
+      });
+      state.call = call;
+      state.panel = "call";
+      state.snap = call.snapshot();
+      render();
+      await call.start();
+      state.busy = false;
+    }
+
+    function leave() {
+      const call = state.call;
+      const phase = call && call.snapshot().phase;
+      state.call = null;
+      if (phase && phase !== "error" && phase !== "ended" && phase !== "media") void call.hangup();
+      else if (call) call.dispose();
+      state.snap = null;
+      state.panel = "home";
+      state.busy = false;
+      render();
+    }
+
+    app.addEventListener("click", (event) => {
+      const target = event.target.closest("[data-action]");
+      if (!target || target.disabled) return;
+      const action = target.getAttribute("data-action");
+      if (action === "setup") { state.setupHint = ""; state.setupError = ""; state.panel = "setup"; render(); }
+      else if (action === "kit") { state.panel = "kit"; render(); }
+      else if (action === "home" || action === "leave") leave();
+      else if (action === "mode-video") { state.mode = "video"; render(); }
+      else if (action === "mode-audio") { state.mode = "audio"; render(); }
+      else if (action === "new-room") { state.room = Raabta.randomRoom(); render(); }
+      else if (action === "local") { state.transport = "local"; render(); }
+      else if (action === "firebase") {
+        if (!state.config) { state.setupHint = "Paste your free Firebase config to call another phone."; state.panel = "setup"; }
+        else state.transport = "firebase";
+        render();
+      }
+      else if (action === "start") void begin("creator");
+      else if (action === "join") void begin("joiner");
+      else if (action === "save") {
+        const parsed = Raabta.parseFirebaseInput(state.draft);
+        if (!parsed.ok) { state.setupError = parsed.error; render(); return; }
+        Raabta.saveStoredConfig(parsed.config);
+        state.config = parsed.config;
+        state.transport = "firebase";
+        state.setupError = "";
+        state.setupHint = "";
+        state.panel = "home";
+        render();
+      }
+      else if (action === "forget") {
+        Raabta.clearStoredConfig();
+        state.config = null;
+        state.draft = "";
+        state.transport = "local";
+        render();
+      }
+      else if (action === "copy-rules") {
+        navigator.clipboard?.writeText(Raabta.DATABASE_RULES);
+      }
+      else if (action === "copy-room") {
+        navigator.clipboard?.writeText(state.room).then(() => { state.copied = "room"; render(); setTimeout(() => { state.copied = ""; if (state.panel === "call") render(); }, 1400); });
+      }
+      else if (action === "end") leave();
+      else if (action === "mic" && state.call && state.snap) state.call.setMic(!state.snap.micOn);
+      else if (action === "cam" && state.call) {
+        state.call.setCam(!state.snap.camOn).catch((error) => { state.formError = error.message || "Camera failed"; });
+      }
+      else if (action === "flip" && state.call) {
+        state.call.switchCamera().catch((error) => { state.formError = error.message || "Could not switch cameras"; });
+      }
+    });
+
+    app.addEventListener("input", (event) => {
+      if (event.target.id === "room") {
+        const clean = Raabta.sanitizeRoom(event.target.value);
+        state.room = clean;
+        state.formError = "";
+        if (event.target.value !== clean) event.target.value = clean;
+      }
+      if (event.target.id === "config") state.draft = event.target.value;
+    });
+
+    boot();
+  </script>
+</body>
+</html>
