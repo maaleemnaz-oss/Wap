@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Raabta</title>
+<style>
+  :root{
+    --bg1:#0e1116;
+    --bg2:#161b22;
+    --panel:#1b212b;
+    --gold:#d4af37;
+    --gold-soft:rgba(212,175,55,0.15);
+    --text:#f4f0e6;
+    --muted:#9aa3ad;
+    --green:#2fae5c;
+    --red:#e5484d;
+    --shadow:0 10px 28px rgba(0,0,0,0.45);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;margin:0;overflow:hidden;}
+  body{
+    font-family:"Segoe UI",Roboto,Arial,sans-serif;
+    background:radial-gradient(ellipse at top, var(--bg2) 0%, var(--bg1) 70%);
+    color:var(--text);
+    user-select:none;-webkit-user-select:none;
+  }
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;}
+  .screen{
+    position:absolute;inset:0;display:flex;flex-direction:column;
+    opacity:0;pointer-events:none;transform:translateY(8px);
+    transition:opacity .28s ease, transform .28s ease;
+  }
+  .screen.active{opacity:1;pointer-events:auto;transform:translateY(0);}
+
+  .logo{font-size:30px;font-weight:800;letter-spacing:3px;color:var(--gold);text-shadow:0 0 18px rgba(212,175,55,0.35);}
+  .tagline{font-size:13px;color:var(--muted);margin-top:4px;}
+  .field{
+    width:100%;max-width:320px;background:var(--panel);border:1px solid rgba(212,175,55,0.25);
+    border-radius:12px;padding:14px 16px;color:var(--text);font-size:15px;margin-bottom:12px;
+  }
+  .field::placeholder{color:var(--muted);}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:none;border-radius:14px;padding:14px 20px;font-size:15px;font-weight:700;
+    background:linear-gradient(135deg,#e8c661,var(--gold));color:#231a05;
+    box-shadow:var(--shadow);width:100%;max-width:320px;
+  }
+  .btn:active{transform:scale(0.98);}
+  .center{align-items:center;justify-content:center;text-align:center;padding:24px;}
+  .err{color:var(--red);font-size:12px;margin:-6px 0 10px 0;min-height:14px;}
+
+  #splash{align-items:center;justify-content:center;}
+  .ring{
+    width:96px;height:96px;border-radius:50%;border:3px solid var(--gold);
+    display:flex;align-items:center;justify-content:center;margin-bottom:18px;
+    animation:pulseRing 1.8s ease-out infinite;
+  }
+  @keyframes pulseRing{
+    0%{box-shadow:0 0 0 0 rgba(212,175,55,0.35);}
+    70%{box-shadow:0 0 0 18px rgba(212,175,55,0);}
+    100%{box-shadow:0 0 0 0 rgba(212,175,55,0);}
+  }
+  .ring svg{width:40px;height:40px;fill:var(--gold);}
+
+  #login{align-items:center;justify-content:center;padding:28px;}
+  .loginCard{width:100%;max-width:340px;text-align:center;}
+  .loginCard .logo{margin-bottom:2px;}
+  .loginCard .tagline{margin-bottom:28px;}
+
+  #family{padding:0;}
+  .topbar{
+    padding:18px 18px 14px 18px;display:flex;align-items:center;justify-content:space-between;
+    border-bottom:1px solid rgba(212,175,55,0.15);
+  }
+  .topbar h2{margin:0;font-size:19px;color:var(--gold);letter-spacing:1px;}
+  .topbar .me{font-size:12px;color:var(--muted);}
+  #memberList{flex:1;overflow-y:auto;padding:12px 14px;}
+  .emptyNote{color:var(--muted);font-size:13px;text-align:center;margin-top:30px;}
+  .member{
+    display:flex;align-items:center;gap:12px;background:var(--panel);
+    border-radius:16px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow);
+  }
+  .avatar{
+    width:48px;height:48px;border-radius:50%;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;
+    background:linear-gradient(135deg,#2a3340,#1b212b);border:2px solid var(--gold);color:var(--gold);
+    position:relative;
+  }
+  .dot{position:absolute;bottom:0;right:0;width:11px;height:11px;border-radius:50%;border:2px solid var(--panel);}
+  .dot.online{background:var(--green);}
+  .dot.offline{background:#565f6b;}
+  .memberInfo{flex:1;min-width:0;}
+  .memberInfo .name{font-size:15px;font-weight:700;}
+  .memberInfo .status{font-size:12px;color:var(--muted);}
+  .callIcons{display:flex;gap:8px;}
+  .iconBtn{
+    width:40px;height:40px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;
+    background:var(--gold-soft);color:var(--gold);
+  }
+  .iconBtn[disabled]{opacity:0.35;}
+  .iconBtn svg{width:19px;height:19px;fill:currentColor;}
+
+  .callScreen{align-items:center;justify-content:space-between;padding:40px 24px 36px 24px;background:radial-gradient(ellipse at top, #1a2028 0%, var(--bg1) 70%);position:relative;}
+  .callTop{text-align:center;margin-top:20px;z-index:2;}
+  .callStatus{font-size:14px;color:var(--muted);margin-bottom:6px;}
+  .callName{font-size:24px;font-weight:800;}
+  .callTimer{font-size:14px;color:var(--gold);margin-top:6px;}
+  .bigAvatarWrap{display:flex;align-items:center;justify-content:center;flex:1;position:relative;width:100%;z-index:2;}
+  .bigAvatar{
+    width:150px;height:150px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:800;
+    background:linear-gradient(135deg,#2a3340,#1b212b);border:3px solid var(--gold);color:var(--gold);
+    position:relative;
+  }
+  .bigAvatar.ringing::before, .bigAvatar.ringing::after{
+    content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);
+    animation:ringGrow 1.6s ease-out infinite;
+  }
+  .bigAvatar.ringing::after{animation-delay:.5s;}
+  @keyframes ringGrow{0%{transform:scale(1);opacity:0.8;}100%{transform:scale(1.55);opacity:0;}}
+  #remoteVideo{
+    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:18px;
+    background:#000;display:none;z-index:1;
+  }
+  #localVideo{
+    position:absolute;top:14px;right:14px;width:84px;height:118px;object-fit:cover;
+    border-radius:10px;border:2px solid var(--gold);background:#000;display:none;z-index:3;
+  }
+  .controlsRow{display:flex;gap:18px;justify-content:center;margin-top:10px;z-index:2;}
+  .ctrlBtn{
+    width:60px;height:60px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;
+    background:var(--panel);color:var(--text);box-shadow:var(--shadow);
+  }
+  .ctrlBtn.active{background:var(--gold);color:#231a05;}
+  .ctrlBtn svg{width:24px;height:24px;fill:currentColor;}
+  .endCallRow{display:flex;gap:28px;justify-content:center;margin-top:28px;z-index:2;}
+  .roundBtn{
+    width:66px;height:66px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;
+    box-shadow:var(--shadow);
+  }
+  .roundBtn.decline, .roundBtn.end{background:var(--red);color:#fff;}
+  .roundBtn.accept{background:var(--green);color:#fff;}
+  .roundBtn svg{width:26px;height:26px;fill:currentColor;}
+
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translateX(-50%);
+    background:var(--panel);border:1px solid rgba(212,175,55,0.3);color:var(--text);
+    padding:10px 16px;border-radius:10px;font-size:13px;z-index:999;opacity:0;pointer-events:none;
+    transition:opacity .25s ease;max-width:88%;text-align:center;
+  }
+  .toast.show{opacity:1;}
+
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="screen active center" id="splash">
+    <div class="ring">
+      <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.3 1.1L6.6 10.8z"/></svg>
+    </div>
+    <div class="logo">RAABTA</div>
+    <div class="tagline">Apno se juday rahiye</div>
+  </div>
+
+  <div class="screen center" id="login">
+    <div class="loginCard">
+      <div class="logo">RAABTA</div>
+      <div class="tagline">Family ke sath hamesha connected</div>
+      <input class="field" id="nameInput" placeholder="Aap ka naam">
+      <input class="field" id="codeInput" placeholder="Family code (jaise: AHMED-FAM)">
+      <div class="err" id="loginErr"></div>
+      <button class="btn" id="joinBtn" onclick="joinFamily()">Shamil Hon</button>
+    </div>
+  </div>
+
+  <div class="screen" id="family">
+    <div class="topbar">
+      <h2>Raabta</h2>
+      <div class="me" id="meLabel">Aap: —</div>
+    </div>
+    <div id="memberList"></div>
+  </div>
+
+  <div class="screen callScreen" id="outgoing">
+    <div class="callTop">
+      <div class="callStatus">Call ja rahi hai...</div>
+      <div class="callName" id="outName">—</div>
+    </div>
+    <div class="bigAvatarWrap">
+      <div class="bigAvatar ringing" id="outAvatar">—</div>
+    </div>
+    <div class="endCallRow">
+      <button class="roundBtn end" onclick="endCall()">
+        <svg viewBox="0 0 24 24" style="transform:rotate(135deg);transform-origin:center;"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.3 1.1L6.6 10.8z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="screen callScreen" id="incoming">
+    <div class="callTop">
+      <div class="callStatus">Aap ko call aa rahi hai</div>
+      <div class="callName" id="inName">—</div>
+    </div>
+    <div class="bigAvatarWrap">
+      <div class="bigAvatar ringing" id="inAvatar">—</div>
+    </div>
+    <div class="endCallRow">
+      <button class="roundBtn decline" onclick="declineCall()">
+        <svg viewBox="0 0 24 24" style="transform:rotate(135deg);transform-origin:center;"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.3 1.1L6.6 10.8z"/></svg>
+      </button>
+      <button class="roundBtn accept" onclick="acceptCall()">
+        <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.3 1.1L6.6 10.8z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="screen callScreen" id="incall">
+    <video id="remoteVideo" autoplay playsinline></video>
+    <video id="localVideo" autoplay playsinline muted></video>
+    <div class="callTop">
+      <div class="callStatus">Call chal rahi hai</div>
+      <div class="callName" id="icName">—</div>
+      <div class="callTimer" id="icTimer">00:00</div>
+    </div>
+    <div class="bigAvatarWrap">
+      <div class="bigAvatar" id="icAvatar">—</div>
+    </div>
+    <div class="controlsRow">
+      <button class="ctrlBtn" id="muteBtn" onclick="toggleMute()">
+        <svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/></svg>
+      </button>
+      <button class="ctrlBtn" id="videoBtn" onclick="toggleVideo()">
+        <svg viewBox="0 0 24 24"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+      </button>
+    </div>
+    <div class="endCallRow">
+      <button class="roundBtn end" onclick="endCall()">
+        <svg viewBox="0 0 24 24" style="transform:rotate(135deg);transform-origin:center;"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.3 1.1L6.6 10.8z"/></svg>
+      </button>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script>
+/* ================================================================
+   FIREBASE CONFIG — Wap Calling project
+   ================================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBuXBiTm-gL-hlCjBI_B6uOCQyfP7_XfGk",
+  authDomain: "wap-calling.firebaseapp.com",
+  databaseURL: "https://wap-calling-default-rtdb.firebaseio.com/",
+  projectId: "wap-calling",
+  storageBucket: "wap-calling.firebasestorage.app",
+  messagingSenderId: "980527765253",
+  appId: "1:980527765253:web:df026df7028fd7bf72c96c"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+const RTC_CONFIG = {
+  iceServers: [
+    { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] },
+    {
+      urls: "turn:openrelay.metered.ca:80",
+      username: "openrelayproject",
+      credential: "openrelayproject"
+    },
+    {
+      urls: "turn:openrelay.metered.ca:443",
+      username: "openrelayproject",
+      credential: "openrelayproject"
+    },
+    {
+      urls: "turn:openrelay.metered.ca:443?transport=tcp",
+      username: "openrelayproject",
+      credential: "openrelayproject"
+    }
+  ]
+};
+
+/* ================================================================
+   STATE
+   ================================================================ */
+let myName = "";
+let myKey = "";
+let familyCode = "";
+let membersCache = {};
+
+let pc = null;
+let localStream = null;
+let currentCallId = null;
+let currentCallRef = null;
+let currentRole = null; // 'caller' | 'callee'
+let remoteKey = null;
+let remoteName = null;
+let candidatesListener = null;
+let callStatusListener = null;
+let ringListener = null;
+let ringTimeout = null;
+let callTimerInterval = null;
+let callSeconds = 0;
+
+function sanitizeKey(s){
+  return (s || "").trim().replace(/[.#$\[\]\/]/g, "_");
+}
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+function initials(name){
+  return (name||"?").trim().split(" ").map(w=>w[0]).join("").substring(0,2).toUpperCase();
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastTimeout);
+  window._toastTimeout = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ================================================================
+   LOGIN / FAMILY PRESENCE
+   ================================================================ */
+function joinFamily(){
+  const name = document.getElementById("nameInput").value.trim();
+  const code = document.getElementById("codeInput").value.trim();
+  const errEl = document.getElementById("loginErr");
+  errEl.textContent = "";
+  if(!name){ errEl.textContent = "Apna naam likhein."; return; }
+  if(!code){ errEl.textContent = "Family code likhein."; return; }
+
+  myName = name;
+  myKey = sanitizeKey(name);
+  familyCode = sanitizeKey(code).toUpperCase();
+
+  document.getElementById("joinBtn").textContent = "Shamil ho raha hai...";
+
+  const memberRef = db.ref(`families/${familyCode}/members/${myKey}`);
+  memberRef.set({
+    name: myName,
+    online: true,
+    lastSeen: firebase.database.ServerValue.TIMESTAMP
+  }).then(()=>{
+    memberRef.onDisconnect().update({ online: false, lastSeen: firebase.database.ServerValue.TIMESTAMP });
+    document.getElementById("meLabel").textContent = "Aap: " + myName + " • " + code;
+    listenFamily();
+    listenForIncomingCalls();
+    showScreen("family");
+  }).catch(err=>{
+    errEl.textContent = "Connect nahi ho saka. Internet check karein.";
+    document.getElementById("joinBtn").textContent = "Shamil Hon";
+  });
+}
+
+function listenFamily(){
+  db.ref(`families/${familyCode}/members`).on("value", snap=>{
+    membersCache = snap.val() || {};
+    renderFamily();
+  });
+}
+
+function renderFamily(){
+  const list = document.getElementById("memberList");
+  list.innerHTML = "";
+  const keys = Object.keys(membersCache).filter(k=>k!==myKey);
+  if(keys.length===0){
+    list.innerHTML = '<div class="emptyNote">Abhi koi aur is family code se shamil nahi hua.<br>Code share karein taake dusre log bhi is app mein wahi code daalein.</div>';
+    return;
+  }
+  for(const k of keys){
+    const m = membersCache[k];
+    const row = document.createElement("div");
+    row.className = "member";
+    const canCall = !!m.online && !currentCallId;
+    row.innerHTML = `
+      <div class="avatar">${initials(m.name)}<span class="dot ${m.online?'online':'offline'}"></span></div>
+      <div class="memberInfo">
+        <div class="name">${m.name}</div>
+        <div class="status">${m.online?'Online':'Offline'}</div>
+      </div>
+      <div class="callIcons">
+        <button class="iconBtn" ${canCall?'':'disabled'} onclick="startCall('${k}','${m.name.replace(/'/g,"")}')" title="Call">
+          <svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.5.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.5.1.4 0 .8-.3 1.1L6.6 10.8z"/></svg>
+        </button>
+      </div>`;
+    list.appendChild(row);
+  }
+}
+
+/* ================================================================
+   INCOMING CALL DETECTION
+   ================================================================ */
+function listenForIncomingCalls(){
+  const ringRef = db.ref(`families/${familyCode}/ring/${myKey}`);
+  ringListener = ringRef.on("value", snap=>{
+    const data = snap.val();
+    if(!data || currentCallId){ return; }
+    currentCallId = data.callId;
+    remoteKey = data.from;
+    remoteName = data.fromName || "—";
+    currentRole = "callee";
+    document.getElementById("inName").textContent = remoteName;
+    document.getElementById("inAvatar").textContent = initials(remoteName);
+    showScreen("incoming");
+    watchCallStatus(currentCallId);
+  });
+}
+
+/* ================================================================
+   MEDIA + PEER CONNECTION HELPERS
+   ================================================================ */
+async function getMedia(){
+  try{
+    return await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+  }catch(e){
+    try{
+      return await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    }catch(e2){
+      toast("Camera/Mic permission nahi mili.");
+      throw e2;
+    }
+  }
+}
+
+function setupPeerConnection(candidatesPath){
+  const peer = new RTCPeerConnection(RTC_CONFIG);
+  peer.onicecandidate = (e)=>{
+    if(e.candidate){
+      db.ref(`families/${familyCode}/calls/${currentCallId}/${candidatesPath}`).push(e.candidate.toJSON());
+    }
+  };
+  peer.ontrack = (e)=>{
+    const remoteVideo = document.getElementById("remoteVideo");
+    remoteVideo.srcObject = e.streams[0];
+    remoteVideo.style.display = "block";
+  };
+  peer.onconnectionstatechange = ()=>{
+    if(peer.connectionState==="disconnected" || peer.connectionState==="failed"){
+      toast("Connection toot gaya.");
+    }
+  };
+  return peer;
+}
+
+function listenRemoteCandidates(path){
+  candidatesListener = db.ref(`families/${familyCode}/calls/${currentCallId}/${path}`).on("child_added", snap=>{
+    const cand = snap.val();
+    if(pc && cand){
+      pc.addIceCandidate(new RTCIceCandidate(cand)).catch(()=>{});
+    }
+  });
+}
+
+/* ================================================================
+   OUTGOING CALL (caller side)
+   ================================================================ */
+async function startCall(calleeKey, calleeName){
+  if(currentCallId) return;
+  remoteKey = calleeKey;
+  remoteName = calleeName;
+  currentRole = "caller";
+  currentCallId = db.ref(`families/${familyCode}/calls`).push().key;
+  currentCallRef = db.ref(`families/${familyCode}/calls/${currentCallId}`);
+
+  document.getElementById("outName").textContent = calleeName;
+  document.getElementById("outAvatar").textContent = initials(calleeName);
+  showScreen("outgoing");
+
+  try{
+    localStream = await getMedia();
+  }catch(e){
+    currentCallId = null; currentRole = null;
+    showScreen("family");
+    return;
+  }
+
+  pc = setupPeerConnection("callerCandidates");
+  localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
+
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+
+  await currentCallRef.set({
+    caller: myKey, callerName: myName,
+    callee: remoteKey, calleeName: remoteName,
+    offer: { type: offer.type, sdp: offer.sdp },
+    status: "ringing",
+    createdAt: firebase.database.ServerValue.TIMESTAMP
+  });
+  await db.ref(`families/${familyCode}/ring/${remoteKey}`).set({ callId: currentCallId, from: myKey, fromName: myName });
+
+  listenRemoteCandidates("calleeCandidates");
+  watchCallStatus(currentCallId);
+
+  ringTimeout = setTimeout(()=>{
+    if(currentCallId){ toast("Jawab nahi mila."); endCall(); }
+  }, 30000);
+}
+
+/* ================================================================
+   INCOMING CALL (callee side)
+   ================================================================ */
+async function acceptCall(){
+  clearTimeout(ringTimeout);
+  currentCallRef = db.ref(`families/${familyCode}/calls/${currentCallId}`);
+  const snap = await currentCallRef.once("value");
+  const data = snap.val();
+  if(!data || !data.offer){ toast("Call ab maujood nahi."); showScreen("family"); return; }
+
+  try{
+    localStream = await getMedia();
+  }catch(e){
+    db.ref(`families/${familyCode}/ring/${myKey}`).remove();
+    cleanupCall();
+    showScreen("family");
+    return;
+  }
+
+  pc = setupPeerConnection("calleeCandidates");
+  localStream.getTracks().forEach(t=>pc.addTrack(t, localStream));
+
+  await pc.setRemoteDescription(new RTCSessionDescription(data.offer));
+  listenRemoteCandidates("callerCandidates");
+
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+
+  await currentCallRef.update({ answer: { type: answer.type, sdp: answer.sdp }, status: "accepted" });
+  db.ref(`families/${familyCode}/ring/${myKey}`).remove();
+
+  connectCall(remoteName);
+}
+
+function declineCall(){
+  clearTimeout(ringTimeout);
+  if(currentCallRef){ currentCallRef.update({ status: "declined" }); }
+  db.ref(`families/${familyCode}/ring/${myKey}`).remove();
+  cleanupCall();
+  showScreen("family");
+}
+
+/* ================================================================
+   CALL STATUS WATCH (both sides)
+   ================================================================ */
+function watchCallStatus(callId){
+  const ref = db.ref(`families/${familyCode}/calls/${callId}`);
+  currentCallRef = ref;
+  callStatusListener = ref.on("value", async snap=>{
+    const data = snap.val();
+    if(!data) return;
+
+    if(currentRole==="caller" && data.status==="accepted" && data.answer && pc && !pc.currentRemoteDescription){
+      clearTimeout(ringTimeout);
+      await pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+      connectCall(remoteName);
+    }
+    if(data.status==="declined" && currentRole==="caller"){
+      toast(remoteName + " ne call nahi uthai.");
+      cleanupCall();
+      showScreen("family");
+    }
+    if(data.status==="ended"){
+      const wasActive = !!currentCallId;
+      cleanupCall();
+      if(wasActive) showScreen("family");
+    }
+  });
+}
+
+/* ================================================================
+   CONNECTED CALL SCREEN
+   ================================================================ */
+function connectCall(name){
+  document.getElementById("icName").textContent = name;
+  document.getElementById("icAvatar").textContent = initials(name);
+  document.getElementById("localVideo").srcObject = localStream;
+  document.getElementById("localVideo").style.display = "block";
+  document.getElementById("muteBtn").classList.remove("active");
+  document.getElementById("videoBtn").classList.remove("active");
+  callSeconds = 0;
+  updateTimer();
+  showScreen("incall");
+  clearInterval(callTimerInterval);
+  callTimerInterval = setInterval(()=>{ callSeconds++; updateTimer(); }, 1000);
+}
+function updateTimer(){
+  const m = String(Math.floor(callSeconds/60)).padStart(2,"0");
+  const s = String(callSeconds%60).padStart(2,"0");
+  document.getElementById("icTimer").textContent = m+":"+s;
+}
+
+/* ================================================================
+   END CALL / CLEANUP
+   ================================================================ */
+function endCall(){
+  clearTimeout(ringTimeout);
+  if(currentCallRef){ currentCallRef.update({ status: "ended" }).catch(()=>{}); }
+  if(remoteKey){ db.ref(`families/${familyCode}/ring/${remoteKey}`).remove().catch(()=>{}); }
+  cleanupCall();
+  showScreen("family");
+}
+
+function cleanupCall(){
+  clearInterval(callTimerInterval);
+  callTimerInterval = null;
+
+  if(candidatesListener && currentCallId){
+    db.ref(`families/${familyCode}/calls/${currentCallId}/callerCandidates`).off();
+    db.ref(`families/${familyCode}/calls/${currentCallId}/calleeCandidates`).off();
+  }
+  if(callStatusListener && currentCallId){
+    db.ref(`families/${familyCode}/calls/${currentCallId}`).off("value", callStatusListener);
+  }
+  candidatesListener = null;
+  callStatusListener = null;
+
+  if(pc){ try{ pc.close(); }catch(e){} pc = null; }
+  if(localStream){ localStream.getTracks().forEach(t=>t.stop()); localStream = null; }
+
+  document.getElementById("remoteVideo").srcObject = null;
+  document.getElementById("remoteVideo").style.display = "none";
+  document.getElementById("localVideo").srcObject = null;
+  document.getElementById("localVideo").style.display = "none";
+
+  currentCallId = null;
+  currentCallRef = null;
+  currentRole = null;
+  remoteKey = null;
+  remoteName = null;
+}
+
+/* ================================================================
+   IN-CALL CONTROLS
+   ================================================================ */
+function toggleMute(){
+  if(!localStream) return;
+  const track = localStream.getAudioTracks()[0];
+  if(!track) return;
+  track.enabled = !track.enabled;
+  document.getElementById("muteBtn").classList.toggle("active", !track.enabled);
+}
+function toggleVideo(){
+  if(!localStream) return;
+  const track = localStream.getVideoTracks()[0];
+  if(!track){ toast("Is device par camera available nahi."); return; }
+  track.enabled = !track.enabled;
+  document.getElementById("videoBtn").classList.toggle("active", !track.enabled);
+  document.getElementById("localVideo").style.display = track.enabled ? "block" : "none";
+}
+
+/* Splash -> Login */
+setTimeout(()=>{ showScreen("login"); }, 1400);
+</script>
+</body>
+</html>
